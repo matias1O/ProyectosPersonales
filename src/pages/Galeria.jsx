@@ -20,6 +20,7 @@ function Galeria() {
   return (
     <div className="py-10 px-4 max-w-5xl mx-auto space-y-8">
       <div className="text-center">
+        <h1>Hola flavio como estas?</h1>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-pink-600">
           Galería de Trabajos 📸
         </h1>

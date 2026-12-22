@@ -1,4 +1,99 @@
-function creacionUsuario() {
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+function CreacionUsuario() {
+
+  const [nombre, setNombre] = useState('');
+  const [apellido , setApellido] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [correo, setCorreo] = useState('');
+  const [contrasena, setContrasena] = useState('');
+  const [confirmarContrasena, setConfirmarContrasena] = useState('');
+  const navigate = useNavigate();
+
+  const crearUsuario = (e) => {
+    e.preventDefault();
+
+    if (nombre.trim() ==='' || apellido === ''|| telefono === '' || correo ==='' || contrasena === '' || confirmarContrasena === '') {
+      alert('Completa todos los campos');
+      return;
+    }
+
+    if (contrasena !== confirmarContrasena) {
+      alert('Tus contraseñas no coinciden entre si')
+      return;
+    }
+
+    if (contrasena.length < 8) {
+      alert('La contraseña no puede tener menos de 8 caracteres')
+      return;
+    }
+
+    if (!/[A-Z]/.test(contrasena)) {
+      alert('La contraseña debe tener almenos una letra mayuscula')
+      return; 
+    }
+
+    if (!/[a-z]/.test(contrasena)) {
+      alert('La contraseña debe tener almenos una letra minuscula')
+      return;
+    }
+
+    if (!/[0-9]/.test(contrasena)) {
+      alert('La contraseña debe tener almenos un número')
+      return;
+    }
+
+    if (!/[^A-Za-z0-9]/.test(contrasena)) {
+      alert('La contraseña debe tener almenos un caracter')
+      return;
+    }
+
+    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+    const usuarioExistente = usuarios.some((u) => u.correo === correoLimpio);
+    const correoLimpio = correo.trim().toLowerCase()
+
+
+    if (usuarioExistente) {
+      alert('Ya tenemos registro con este correo.')
+      return;
+    };
+    
+
+
+    const nuevoUsuario = {
+      nombre: nombre.trim(),
+      apellido: apellido,
+      telefono: telefono,
+      correo: correoLimpio,
+      contrasena: contrasena,
+      rol: 'cliente',
+    };
+    usuarios.push(nuevoUsuario);
+
+    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    const sesion = {
+      nombre: nuevoUsuario.nombre,
+      correo: nuevoUsuario.correo,
+      rol: nuevoUsuario.rol,
+    };
+    localStorage.setItem('usuarioActivo', JSON.stringify(sesion));
+    window.dispatchEvent(new Event('cambioSesion'));
+    
+    alert('Cuenta creada con exito')
+
+    setNombre('')
+    setApellido('')
+    setTelefono('')
+    setCorreo('')
+    setContrasena('')
+    setConfirmarContrasena('')
+    navigate('/');
+
+  };
+
+  
+
   return (
     <div className="min-h-screen bg-pink-50/20 py-16 px-4 flex items-center justify-center">
   {/* 1. Contenedor del Aura con resplandor */}
@@ -36,7 +131,7 @@ function creacionUsuario() {
       </div>
 
       {/* Formulario */}
-      <form className="flex flex-col gap-4">
+      <form className="flex flex-col gap-4" onSubmit={crearUsuario} noValidate>
         {/* Nombre y Apellido */}
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -47,7 +142,8 @@ function creacionUsuario() {
               type="text"
               placeholder="Camila"
               className="input input-sm w-full h-11 rounded-full bg-gray-50 border-gray-200 focus:bg-white text-sm"
-              required
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
             />
           </div>
           <div>
@@ -58,7 +154,8 @@ function creacionUsuario() {
               type="text"
               placeholder="Silva"
               className="input input-sm w-full h-11 rounded-full bg-gray-50 border-gray-200 focus:bg-white  text-sm"
-              required
+              value={apellido}
+              onChange={(e) => setApellido(e.target.value)}
             />
           </div>
         </div>
@@ -77,7 +174,8 @@ function creacionUsuario() {
               placeholder="9 1234 5678"
               maxLength="9"
               className="input flex-1 h-11 rounded-full bg-gray-50 border-gray-200 focus:bg-white  text-sm"
-              required
+              value={telefono}
+              onChange={(e) => setTelefono(e.target.value)}
             />
           </div>
         </div>
@@ -91,7 +189,8 @@ function creacionUsuario() {
             type="email"
             placeholder="nombre@ejemplo.com"
             className="input w-full h-11 rounded-full bg-gray-50 border-gray-200 focus:bg-white  text-sm"
-            required
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
           />
         </div>
 
@@ -104,7 +203,8 @@ function creacionUsuario() {
             type="password"
             placeholder="Mínimo 8 caracteres"
             className="input w-full h-11 rounded-full bg-gray-50 border-gray-200 focus:bg-white  text-sm"
-            required
+            value={contrasena}
+            onChange={(e) => setContrasena(e.target.value)}
           />
         </div>
 
@@ -117,7 +217,8 @@ function creacionUsuario() {
             type="password"
             placeholder="Repite tu contraseña"
             className="input w-full h-11 rounded-full bg-gray-50 border-gray-200 focus:bg-white  text-sm"
-            required
+            value={confirmarContrasena}
+            onChange={(e) => setConfirmarContrasena(e.target.value)}
           />
         </div>
 
@@ -143,4 +244,4 @@ function creacionUsuario() {
 
   );
 }
-export default creacionUsuario;
+export default CreacionUsuario;
