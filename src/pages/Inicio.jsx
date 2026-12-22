@@ -102,7 +102,7 @@ function Inicio() {
                 draggable={false}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-8 sm:p-12 text-white">
-                <span className="badge badge-secondary mb-2 w-fit">{item.tag}</span>
+                <span className="badge badge-secondary mb-2 w-fit ml-3">{item.tag}</span>
                 <h2 className="text-3xl font-bold">{item.titulo}</h2>
                 <p className="text-gray-200 mt-2 max-w-md text-sm sm:text-base">
                   {item.descripcion}
