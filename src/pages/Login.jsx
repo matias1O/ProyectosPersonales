@@ -1,11 +1,28 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import AlertaDaisy from "../components/alerts/AlertaDaisy";
 
 function Login() {
   const [correo, setCorreo] = useState("");
   const [contraseña, setContraseña] = useState("");
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTimerRef = useRef(null);
+
+  const [alerta, setAlerta] = useState(() =>
+    location.state?.mensaje
+      ? { tipo: "info", mensaje: location.state.mensaje }
+      : { tipo: "info", mensaje: "" }
+  );
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   // 1. Si ya hay una sesión guardada, no vuelve a pedir login
   useEffect(() => {
@@ -31,9 +48,11 @@ function Login() {
     const contraseñaRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*.,_-]).{8,}$/;
 
     if (!contraseñaRegex.test(contraseña)) {
-      alert(
-        "La contraseña no es válida.\nDebe tener al menos 8 caracteres, incluir una mayúscula, un número y un símbolo especial (ej: !@#$)."
-      );
+      setAlerta({
+        tipo: "aviso",
+        mensaje:
+          "La contraseña no es válida. Debe tener al menos 8 caracteres, incluir una mayúscula, un número y un símbolo especial (ej: !@#$).",
+      });
       return;
     }
 
@@ -55,16 +74,29 @@ function Login() {
     // Validación de credenciales y notificación al Navbar
     if (correo === adminValido.email && contraseña === adminValido.clave) {
       localStorage.setItem("usuarioActivo", JSON.stringify(adminValido));
-      window.dispatchEvent(new Event("cambioSesion")); // Notifica al Navbar
-      alert(`¡Bienvenida ${adminValido.nombre}!`);
-      navigate("/admin");
+      window.dispatchEvent(new Event("cambioSesion"));
+      setAlerta({
+        tipo: "exito",
+        mensaje: `¡Bienvenida ${adminValido.nombre}!`,
+      });
+      redirectTimerRef.current = setTimeout(() => {
+        navigate("/admin");
+      }, 700);
     } else if (correo === clienteValido.email && contraseña === clienteValido.clave) {
       localStorage.setItem("usuarioActivo", JSON.stringify(clienteValido));
-      window.dispatchEvent(new Event("cambioSesion")); // Notifica al Navbar
-      alert(`Hola ${clienteValido.nombre}, sesión iniciada`);
-      navigate("/");
+      window.dispatchEvent(new Event("cambioSesion"));
+      setAlerta({
+        tipo: "exito",
+        mensaje: `Hola ${clienteValido.nombre}, sesión iniciada`,
+      });
+      redirectTimerRef.current = setTimeout(() => {
+        navigate("/");
+      }, 700);
     } else {
-      alert("Correo o contraseña incorrectos");
+      setAlerta({
+        tipo: "error",
+        mensaje: "Correo o contraseña incorrectos",
+      });
     }
   };
 
@@ -94,16 +126,29 @@ function Login() {
             Bienvenido
           </h1>
 
+          {alerta.mensaje && (
+            <div className="mb-4">
+              <AlertaDaisy
+                tipo={alerta.tipo}
+                mensaje={alerta.mensaje}
+                onCerrar={() => setAlerta({ tipo: "info", mensaje: "" })}
+              />
+            </div>
+          )}
+
           <form onSubmit={handleLogin} className="flex flex-col gap-4">
             {/* Campo Correo */}
             <div>
-              <label className="label text-sm font-medium text-gray-700" htmlFor="txtCorreo">
+              <label
+                className="label text-sm font-medium text-gray-700"
+                htmlFor="txtCorreo"
+              >
                 Correo
               </label>
               <input
                 type="text"
                 id="txtCorreo"
-                className="input w-full rounded-full bg-gray-50 border border-gray-200  "
+                className="input w-full rounded-full bg-gray-50 border border-gray-200"
                 placeholder="Introduce tu correo"
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
@@ -113,13 +158,16 @@ function Login() {
 
             {/* Campo Contraseña */}
             <div>
-              <label className="label text-sm font-medium text-gray-700" htmlFor="txtcontraseña">
+              <label
+                className="label text-sm font-medium text-gray-700"
+                htmlFor="txtcontraseña"
+              >
                 Contraseña
               </label>
               <input
                 type="password"
                 id="txtcontraseña"
-                className="input w-full rounded-full bg-gray-50 border border-gray-200 "
+                className="input w-full rounded-full bg-gray-50 border border-gray-200"
                 placeholder="Introduce tu contraseña"
                 value={contraseña}
                 onChange={(e) => setContraseña(e.target.value)}
@@ -157,8 +205,6 @@ function Login() {
       </div>
     </div>
   );
-
-  
 }
 
 export default Login;
