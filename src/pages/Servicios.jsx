@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import TarjetaServicio from '../components/layout/TarjetaServicios';
 
 const SERVICIOS_MANICURE = [
   {
@@ -86,128 +86,42 @@ function Servicios() {
     <div className="py-10 px-4 max-w-5xl mx-auto space-y-10">
       <div className="text-center">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-pink-600">
-        Servicios de Manicure 
+          Servicios de Manicure
         </h1>
         <p className="text-gray-600 mt-2 text-sm sm:text-base">
-          Conoce cada servicio en detalle y reserva el que más se adapte a tu estilo.
+          Conoce cada servicio en detalle y reserva el que más se adapte a tu
+          estilo.
         </p>
       </div>
-      
-
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {SERVICIOS_MANICURE.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm flex flex-col justify-between hover:shadow-lg transition-all"
-          >
-            <div>
-              <div className="flex justify-between items-start mb-3">
-                <h2 className="text-xl font-bold text-gray-800 leading-snug">{item.nombre}</h2>
-                <span className="text-pink-600 font-extrabold text-lg shrink-0 ml-2">{item.precio}</span>
-              </div>
-              <span className="badge badge-sm badge-ghost text-gray-500 mb-3">⏱ {item.duracion}</span>
-              <p className="text-gray-600 text-sm mb-4 leading-relaxed">{item.descripcion}</p>
-              
-              <ul className="space-y-1.5 border-t border-gray-100 pt-3 mb-6">
-                {item.incluye.map((inc, idx) => (
-                  <li key={idx} className="text-xs text-gray-500 flex items-center gap-2">
-                    <span className="text-pink-500">✓</span>
-                    <span>{inc}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Link
-              to="/reserva"
-              className="btn btn-outline btn-secondary w-full rounded-2xl hover:text-white"
-            >
-              Agendar este servicio
-            </Link>
-          </div>
+          <TarjetaServicio key={item.id} item={item} />
         ))}
       </div>
 
       <div className="text-center">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-pink-600">
-        Extras 
+          Extras
         </h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {EXTRAS.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm flex flex-col justify-between hover:shadow-lg transition-all"
-          >
-            <div>
-              <div className="flex justify-between items-start mb-3">
-                <h2 className="text-xl font-bold text-gray-800 leading-snug">{item.nombre}</h2>
-                <span className="text-pink-600 font-extrabold text-lg shrink-0 ml-2">{item.precio}</span>
-              </div>
-              <span className="badge badge-sm badge-ghost text-gray-500 mb-3">⏱ {item.duracion}</span>
-              <p className="text-gray-600 text-sm mb-4 leading-relaxed">{item.descripcion}</p>
-              
-              <ul className="space-y-1.5 border-t border-gray-100 pt-3 mb-6">
-                {item.incluye.map((inc, idx) => (
-                  <li key={idx} className="text-xs text-gray-500 flex items-center gap-2">
-                    <span className="text-pink-500">✓</span>
-                    <span>{inc}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Link
-              to="/reserva"
-              className="btn btn-outline btn-secondary w-full rounded-2xl hover:text-white"
-            >
-              Agendar este servicio
-            </Link>
-          </div>
+          <TarjetaServicio key={item.id} item={item} />
         ))}
       </div>
+
       <div className="text-center">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-pink-600">
-        Retiros 
+          Retiros
         </h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {RETIRO.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm flex flex-col justify-between hover:shadow-lg transition-all"
-          >
-            <div>
-              <div className="flex justify-between items-start mb-3">
-                <h2 className="text-xl font-bold text-gray-800 leading-snug">{item.nombre}</h2>
-                <span className="text-pink-600 font-extrabold text-lg shrink-0 ml-2">{item.precio}</span>
-              </div>
-              <span className="badge badge-sm badge-ghost text-gray-500 mb-3">⏱ {item.duracion}</span>
-              <p className="text-gray-600 text-sm mb-4 leading-relaxed">{item.descripcion}</p>
-              
-              <ul className="space-y-1.5 border-t border-gray-100 pt-3 mb-6">
-                {item.incluye.map((inc, idx) => (
-                  <li key={idx} className="text-xs text-gray-500 flex items-center gap-2">
-                    <span className="text-pink-500">✓</span>
-                    <span>{inc}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Link
-              to="/reserva"
-              className="btn btn-outline btn-secondary w-full rounded-2xl hover:text-white"
-            >
-              Agendar este servicio
-            </Link>
-          </div>
+          <TarjetaServicio key={item.id} item={item} />
         ))}
       </div>
-      
-
     </div>
   );
 }
