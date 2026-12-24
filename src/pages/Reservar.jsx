@@ -1,12 +1,18 @@
-import { useState, useMemo, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import AlertaDaisy from '../components/alerts/AlertaDaisy';
+
+const parsearPrecioCLP = (valor) => {
+  if (typeof valor === 'number') return valor;
+  const soloDigitos = String(valor || '0').replace(/\D/g, '');
+  return Number(soloDigitos) || 0;
+};
 
 // 1. Generador de días leyendo la disponibilidad del panel Admin
 function generarDias(cantidadDias = 45) {
   const dias = [];
   const hoy = new Date();
 
-  // Leemos lo que guardó Danitza en el Admin (o valores por defecto si aún no guarda nada)
   const configGuardada = JSON.parse(localStorage.getItem('horarios_danitza') || '{}');
 
   for (let i = 0; i < cantidadDias; i++) {
@@ -18,7 +24,6 @@ function generarDias(cantidadDias = 45) {
     const mes = fecha.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '');
     const isoFecha = fecha.toISOString().split('T')[0];
 
-    // Si Danitza configuró este día en Admin lo usamos; si no, dejamos las horas base
     const datosDelDia = configGuardada[isoFecha] || {
       trabaja: true,
       horas: ['08:30', '11:30', '14:30', '17:30', '20:30'],
@@ -40,16 +45,37 @@ function generarDias(cantidadDias = 45) {
 }
 
 function Reservar() {
-  // Generamos los días disponibles
   const listaDias = useMemo(() => generarDias(45), []);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const servicioSeleccionado = location.state?.servicio || null;
+  const usuarioActivoRaw = localStorage.getItem('usuarioActivo');
+  const usuarioActivo = useMemo(() => {
+    if (!usuarioActivoRaw) return null;
+    try {
+      return JSON.parse(usuarioActivoRaw);
+    } catch {
+      return null;
+    }
+  }, [usuarioActivoRaw]);
+
+  useEffect(() => {
+    if (!usuarioActivoRaw) {
+      navigate('/login', {
+        replace: true,
+        state: { mensaje: 'Para reservar una hora, primero debes iniciar sesión' },
+      });
+    }
+  }, [usuarioActivoRaw, navigate]);
 
   const carruselDiasRef = useRef(null);
 
-  // Estados de fecha y hora seleccionada
   const [diaSeleccionado, setDiaSeleccionado] = useState(listaDias[0]?.id || '');
   const [horaSeleccionada, setHoraSeleccionada] = useState('');
+  const [alertaConfirmacion, setAlertaConfirmacion] = useState('');
 
-  // Desplazamiento del carrusel con flechas
   const scrollDias = (direccion) => {
     if (carruselDiasRef.current) {
       const desplazamiento = direccion === 'izq' ? -260 : 260;
@@ -57,26 +83,21 @@ function Reservar() {
     }
   };
 
-  // Buscamos las horas del día seleccionado
   const diaActivo = listaDias.find((d) => d.id === diaSeleccionado);
   const horasTotales = diaActivo ? diaActivo.horarios : [];
 
   // FILTRO INTELIGENTE: Si el día elegido es HOY, oculta las horas que ya pasaron
   const horasParaEsteDia = useMemo(() => {
     const ahora = new Date();
-    
-    // Obtenemos la fecha local de hoy en formato YYYY-MM-DD
     const anio = ahora.getFullYear();
     const mes = String(ahora.getMonth() + 1).padStart(2, '0');
     const dia = String(ahora.getDate()).padStart(2, '0');
     const hoyLocal = `${anio}-${mes}-${dia}`;
 
-    // Si es un día futuro (mañana en adelante), mostramos todas sus horas normalmente
     if (diaSeleccionado !== hoyLocal) {
       return horasTotales;
     }
 
-    // Si es hoy, comparamos contra la hora y minutos actuales
     const horaActual = ahora.getHours();
     const minutosActuales = ahora.getMinutes();
 
@@ -88,13 +109,89 @@ function Reservar() {
     });
   }, [diaSeleccionado, horasTotales]);
 
+  const handleConfirmarReserva = () => {
+    if (!servicioSeleccionado || !diaSeleccionado || !horaSeleccionada) return;
+
+    const reservasGuardadas = JSON.parse(localStorage.getItem('reservas_danitza') || '[]');
+    const nuevaReserva = {
+      id: Date.now(),
+      cliente: usuarioActivo?.nombre || usuarioActivo?.email || 'Cliente',
+      servicio: servicioSeleccionado.nombre,
+      precio: servicioSeleccionado.precio,
+      precioBase: parsearPrecioCLP(servicioSeleccionado.precio),
+      duracion: servicioSeleccionado.duracion || '',
+      fecha: diaSeleccionado,
+      hora: horaSeleccionada,
+      estado: 'pendiente',
+    };
+
+    localStorage.setItem(
+      'reservas_danitza',
+      JSON.stringify([...reservasGuardadas, nuevaReserva])
+    );
+
+    setAlertaConfirmacion(
+      `Reserva guardada para el ${diaSeleccionado} a las ${horaSeleccionada} hrs (${servicioSeleccionado.nombre}).`
+    );
+  };
+
+  if (!usuarioActivoRaw) {
+    return null;
+  }
+
+  if (!servicioSeleccionado) {
+    return (
+      <div className="py-16 px-4 max-w-md mx-auto text-center space-y-5">
+        <div className="text-5xl">💅</div>
+        <h1 className="text-2xl font-extrabold text-gray-900">
+          Primero elige un servicio
+        </h1>
+        <p className="text-sm text-gray-600">
+          Para poder reservar fecha y hora, vuelve a Servicios y selecciona uno.
+        </p>
+        <Link
+          to="/servicios"
+          className="btn btn-secondary rounded-full text-white px-8"
+        >
+          Ir a Servicios
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="py-10 px-4 max-w-2xl mx-auto">
-      
       {/* 1. Título principal */}
       <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-6">
         Seleccionar fecha y hora
       </h1>
+
+      {/* Resumen del servicio elegido */}
+      <div className="mb-8 rounded-2xl border border-pink-200 bg-pink-50/70 p-4 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-pink-600 mb-1">
+            Servicio seleccionado
+          </p>
+          <h2 className="text-lg font-extrabold text-gray-900 leading-snug">
+            {servicioSeleccionado.nombre}
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-600">
+            <span className="font-bold text-pink-600">
+              {servicioSeleccionado.precio}
+            </span>
+            {servicioSeleccionado.duracion && (
+              <span>⏱ {servicioSeleccionado.duracion}</span>
+            )}
+          </div>
+        </div>
+
+        <Link
+          to="/servicios"
+          className="text-xs font-semibold text-pink-600 hover:underline whitespace-nowrap shrink-0 mt-1"
+        >
+          Cambiar
+        </Link>
+      </div>
 
       {/* 2. Profesional */}
       <div className="flex items-center justify-between mb-8">
@@ -104,7 +201,6 @@ function Reservar() {
           <span className="text-xs text-gray-400">▼</span>
         </div>
 
-        {/* Botón calendario nativo */}
         <div className="relative">
           <input
             type="date"
@@ -224,16 +320,33 @@ function Reservar() {
         )}
       </div>
 
+      {alertaConfirmacion && (
+        <div className="mb-6">
+          <AlertaDaisy
+            tipo="exito"
+            mensaje={alertaConfirmacion}
+            onCerrar={() => setAlertaConfirmacion('')}
+          />
+        </div>
+      )}
+
       {/* Resumen de cita seleccionada */}
       {diaSeleccionado && horaSeleccionada && (
-        <div className="p-4 bg-pink-50 rounded-2xl border border-pink-200 flex items-center justify-between">
+        <div className="p-4 bg-pink-50 rounded-2xl border border-pink-200 flex items-center justify-between gap-4">
           <div>
             <p className="text-xs text-pink-600 font-bold uppercase tracking-wider">Cita seleccionada</p>
+            <p className="text-sm font-semibold text-pink-800">
+              {servicioSeleccionado.nombre} · {servicioSeleccionado.precio}
+            </p>
             <p className="text-base font-bold text-gray-900">
               Fecha: {diaSeleccionado} a las {horaSeleccionada} hrs
             </p>
           </div>
-          <button className="btn btn-secondary rounded-xl text-white">
+          <button
+            type="button"
+            onClick={handleConfirmarReserva}
+            className="btn btn-secondary rounded-xl text-white shrink-0"
+          >
             Continuar
           </button>
         </div>
@@ -246,7 +359,6 @@ function Reservar() {
           Únete a la lista de espera
         </Link>
       </p>
-
     </div>
   );
 }
