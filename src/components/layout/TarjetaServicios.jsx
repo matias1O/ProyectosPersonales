@@ -1,6 +1,47 @@
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import AlertaDaisy from "../alerts/AlertaDaisy";
 
 function TarjetaServicio({ item }) {
+  const navigate = useNavigate();
+  const [alertaError, setAlertaError] = useState(null);
+  const [ocultando, setOcultando] = useState(false);
+
+  useEffect(() => {
+    if (!alertaError) return;
+
+    const fadeTimer = setTimeout(() => {
+      setOcultando(true);
+    }, 4000);
+
+    const removeTimer = setTimeout(() => {
+      setAlertaError(null);
+      setOcultando(false);
+    }, 5000);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(removeTimer);
+    };
+  }, [alertaError]);
+
+  const handleAgendar = () => {
+    const usuarioActivo = localStorage.getItem("usuarioActivo");
+
+    if (!usuarioActivo) {
+      setOcultando(false);
+      setAlertaError({
+        id: Date.now(),
+        mensaje: "No puedes reservar si no inicias sesión primero.",
+      });
+      return;
+    }
+
+    setOcultando(false);
+    setAlertaError(null);
+    navigate("/reserva", { state: { servicio: item } });
+  };
+
   return (
     <article className="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm flex flex-col justify-between h-full hover:shadow-md transition-shadow">
       <div>
@@ -35,7 +76,10 @@ function TarjetaServicio({ item }) {
         {item.incluye?.length > 0 && (
           <ul className="space-y-2 mb-6">
             {item.incluye.map((detalle, index) => (
-              <li key={index} className="flex items-start gap-2.5 text-sm text-gray-600">
+              <li
+                key={index}
+                className="flex items-start gap-2.5 text-sm text-gray-600"
+              >
                 <span className="text-pink-500 font-bold leading-5">✓</span>
                 <span>{detalle}</span>
               </li>
@@ -44,14 +88,29 @@ function TarjetaServicio({ item }) {
         )}
       </div>
 
-      {/* Botón inferior siempre alineado */}
-      <Link
-        to="/reserva"
-        state={{ servicio: item }}
-        className="mt-auto block w-full text-center py-3 px-4 rounded-2xl border border-pink-500 text-pink-600 font-semibold hover:bg-pink-600 hover:text-white transition-colors"
-      >
-        Agendar este servicio
-      </Link>
+      {/* Alerta + Botón inferior siempre alineado */}
+      <div className="mt-auto space-y-3">
+        {alertaError && (
+          <AlertaDaisy
+            key={alertaError.id}
+            tipo="error"
+            mensaje={alertaError.mensaje}
+            ocultando={ocultando}
+            onCerrar={() => {
+              setAlertaError(null);
+              setOcultando(false);
+            }}
+          />
+        )}
+
+        <button
+          type="button"
+          onClick={handleAgendar}
+          className="block w-full text-center py-3 px-4 rounded-2xl border border-pink-500 text-pink-600 font-semibold hover:bg-pink-600 hover:text-white transition-colors cursor-pointer"
+        >
+          Agendar este servicio
+        </button>
+      </div>
     </article>
   );
 }
